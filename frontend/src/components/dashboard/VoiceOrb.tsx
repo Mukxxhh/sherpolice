@@ -10,7 +10,7 @@ import { useUiStore } from "@/stores/uiStore";
 import { AdvisoryBanner } from "@/components/AdvisoryBanner";
 import { cn } from "@/lib/cn";
 
-export function VoiceOrb({ className }: { className?: string }) {
+export function VoiceOrb({ className, compact }: { className?: string; compact?: boolean }) {
   const { t } = useTranslation();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
@@ -53,6 +53,24 @@ export function VoiceOrb({ className }: { className?: string }) {
       setSending(false);
       setDraft("");
     }
+  }
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        disabled={isSending || aiDegraded}
+        onClick={() => setListening(!isListening)}
+        className={cn(
+          "w-8 h-8 rounded-full border border-accent-cyan/50 flex items-center justify-center",
+          isListening && "bg-accent-cyan/20 pulse-ring",
+          (isSending || aiDegraded) && "opacity-40 cursor-not-allowed",
+        )}
+        aria-label={`Talk to ${assistant}`}
+      >
+        <span className="text-sm">🎙</span>
+      </button>
+    );
   }
 
   return (
