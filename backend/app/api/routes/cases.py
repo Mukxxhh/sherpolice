@@ -143,6 +143,23 @@ async def create_case(
 
     await db.commit()
     await db.refresh(case)
+
+    try:
+        from app.websocket.manager import manager
+
+        await manager.broadcast(
+            str(station_id),
+            {
+                "type": "case_created",
+                "case_id": str(case.id),
+                "title": case.title,
+                "priority_level": case.priority_level,
+                "fir_number": case.fir_number,
+            },
+        )
+    except Exception:
+        pass
+
     return case
 
 

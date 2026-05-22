@@ -45,6 +45,7 @@ async def list_documents(
             "original_filename": d.original_filename,
             "processing_status": d.processing_status,
             "sha256_hash": d.sha256_hash,
+            "extracted_text_preview": (d.extracted_text or "")[:500] or None,
             "created_at": d.created_at.isoformat() if d.created_at else None,
         }
         for d in res.scalars().all()

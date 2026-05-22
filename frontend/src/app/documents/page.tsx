@@ -12,6 +12,7 @@ type DocItem = {
   original_filename: string;
   processing_status: string;
   sha256_hash: string;
+  extracted_text_preview?: string | null;
 };
 
 export default function DocumentsPage() {
@@ -32,7 +33,11 @@ export default function DocumentsPage() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    const pending = items.some((d) => d.processing_status === "queued" || d.processing_status === "processing");
+    if (!pending) return;
+    const t = setInterval(load, 4000);
+    return () => clearInterval(t);
+  }, [load, items]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -80,12 +85,22 @@ export default function DocumentsPage() {
         </div>
         {err && <p className="text-status-critical text-sm">{err}</p>}
         <ul className="space-y-2 text-sm">
+          {items.length === 0 && (
+            <p className="text-text-secondary text-sm">No documents — upload FIR scan for OCR. / పత్రాలు లేవు.</p>
+          )}
           {items.map((d) => (
-            <li key={d.id} className="holo-panel p-3 flex justify-between gap-2">
-              <span>{d.original_filename}</span>
-              <span className="text-text-muted text-xs">
-                {d.processing_status} · SHA-256 {d.sha256_hash.slice(0, 12)}…
-              </span>
+            <li key={d.id} className="holo-panel p-3">
+              <div className="flex justify-between gap-2">
+                <span>{d.original_filename}</span>
+                <span className="text-text-muted text-xs">
+                  {d.processing_status} · SHA-256 {d.sha256_hash.slice(0, 12)}…
+                </span>
+              </div>
+              {d.extracted_text_preview && (
+                <p className="text-xs text-text-secondary mt-2 whitespace-pre-wrap border-t border-border pt-2">
+                  {d.extracted_text_preview}
+                </p>
+              )}
             </li>
           ))}
         </ul>

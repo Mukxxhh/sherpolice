@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -28,27 +29,8 @@ _PLAYBOOK_DIRS = (
     Path(__file__).resolve().parents[3] / "playbooks",
 )
 
-# NTR district stations (partial real names — complete from appolice.gov.in)
-NTR_STATIONS = [
-    ("1 Town", "NTR_1TOWN"),
-    ("2 Town", "NTR_2TOWN"),
-    ("3 Town", "NTR_3TOWN"),
-    ("4 Town", "NTR_4TOWN"),
-    ("5 Town", "NTR_5TOWN"),
-    ("Labbipet", "NTR_LABBI"),
-    ("Patamata", "NTR_PATAM"),
-    ("Suryarao Peta", "NTR_SURYA"),
-    ("Bandar Road", "NTR_BANDR"),
-    ("Krishnalanka", "NTR_KRISH"),
-    ("Gunadala", "NTR_GUNAD"),
-    ("Bhavanipuram", "NTR_BHAVN"),
-    ("Gandhinagar", "NTR_GANDH"),
-    ("Governorpet", "NTR_GOV"),
-    ("Machavaram", "NTR_MACH"),
-    ("Kothapeta", "NTR_KOTHA"),
-    ("Vijayawada Rural", "NTR_RURAL"),
-    ("Auto Nagar", "NTR_AUTO"),
-]
+from app.db.data.stations_catalog import NTR_STATIONS
+from app.db.seed_demo import seed_demo_data
 
 
 def load_stations_manifest() -> dict:
@@ -162,11 +144,15 @@ async def bootstrap_org_and_user(
 
     stations: list[Station] = []
     for name, code in NTR_STATIONS:
+        lat = Decimal("16.5062") if code == "NTR_1TOWN" else None
+        lng = Decimal("80.6480") if code == "NTR_1TOWN" else None
         st = Station(
             name=f"{name} Police Station",
             code=code,
             district_id=dist.id,
             commissionerate_id=comm.id,
+            latitude=lat,
+            longitude=lng,
         )
         session.add(st)
         stations.append(st)
@@ -189,6 +175,7 @@ async def bootstrap_org_and_user(
 
     laws_added = await seed_laws(session)
     playbooks_added = await seed_playbooks(session)
+    demo = await seed_demo_data(session, "NTR_1TOWN")
     manifest = load_stations_manifest()
     await session.commit()
 
@@ -200,6 +187,7 @@ async def bootstrap_org_and_user(
         "password_set": True,
         "law_sections_seeded": laws_added,
         "playbooks_seeded": playbooks_added,
+        "demo_seed": demo,
         "stations_manifest_target": manifest.get("target_total_stations"),
-        "stations_manifest_districts": len(manifest.get("districts", [])),
+        "stations_catalog_total": len(NTR_STATIONS),
     }

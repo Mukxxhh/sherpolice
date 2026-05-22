@@ -1,36 +1,19 @@
-"""Qdrant vector store — sher_station_docs collection (384-dim embeddings)."""
+"""Qdrant vector store — sher_station_docs collection (768-dim embeddings)."""
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import re
 import uuid
 from typing import Any
 
 import httpx
 
 from app.core.config import get_settings
+from app.services.embed_service import VECTOR_SIZE, embed_text_async, embed_text
 
 log = logging.getLogger(__name__)
 
 COLLECTION = "sher_station_docs"
-VECTOR_SIZE = 384
-
-
-def embed_text(text: str) -> list[float]:
-    """Deterministic local embedding (no external model). Production may swap for fastembed."""
-    tokens = re.findall(r"\w+", (text or "").lower())[:512]
-    vec = [0.0] * VECTOR_SIZE
-    if not tokens:
-        return vec
-    for tok in tokens:
-        h = int(hashlib.sha256(tok.encode()).hexdigest(), 16)
-        for i in range(8):
-            idx = (h >> (i * 8)) % VECTOR_SIZE
-            vec[idx] += 1.0
-    norm = sum(x * x for x in vec) ** 0.5 or 1.0
-    return [x / norm for x in vec]
 
 
 def _headers() -> dict[str, str]:
@@ -70,18 +53,20 @@ async def upsert_document_point(
     if not await ensure_collection():
         return None
     settings = get_settings()
+    vector, provider = await embed_text_async(text)
     point_id = str(document_id)
     payload = {
         "points": [
             {
                 "id": point_id,
-                "vector": embed_text(text),
+                "vector": vector,
                 "payload": {
                     "document_id": point_id,
                     "station_id": str(station_id),
                     "filename": filename,
                     "sha256": sha256,
                     "excerpt": (text or "")[:500],
+                    "embed_provider": provider,
                 },
             }
         ]
@@ -101,8 +86,9 @@ async def search_vectors(
     limit: int = 5,
 ) -> list[dict[str, Any]]:
     settings = get_settings()
+    vector, _ = await embed_text_async(query)
     body = {
-        "vector": embed_text(query),
+        "vector": vector,
         "limit": limit,
         "filter": {"must": [{"key": "station_id", "match": {"value": str(station_id)}}]},
         "with_payload": True,
@@ -121,3 +107,7 @@ async def search_vectors(
     except httpx.HTTPError as exc:
         log.warning("Qdrant unreachable: %s", exc)
         return []
+
+
+# Re-export for tests
+__all__ = ["COLLECTION", "VECTOR_SIZE", "embed_text", "ensure_collection", "search_vectors", "upsert_document_point"]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -93,6 +93,26 @@ async def create_lockup(
     await db.commit()
     await db.refresh(entry)
     return {"id": str(entry.id), "rights_banner": LOCKUP_47A, "advisory": ADVISORY}
+
+
+@router.post("/lockup/entries/{entry_id}/release")
+async def release_lockup(
+    entry_id: UUID,
+    ctx: CurrentUserCtx = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    sid = _station_required(ctx)
+    entry = (
+        await db.execute(
+            select(LockupEntry).where(LockupEntry.id == entry_id, LockupEntry.station_id == sid)
+        )
+    ).scalar_one_or_none()
+    if entry is None:
+        raise HTTPException(404, "Lock-up entry not found")
+    entry.status = "released"
+    entry.out_time = datetime.now(timezone.utc)
+    await db.commit()
+    return {"id": str(entry.id), "status": entry.status, "advisory": ADVISORY}
 
 
 # --- Inquest ---
@@ -351,4 +371,4 @@ async def export_template_pdf(
     if tpl is None:
         raise HTTPException(404, "Template not found")
     pdf_b64 = render_pdf_stub(tpl.title, tpl.body_template)
-    return {"filename": f"{tpl.code}.pdf", "content_base64": pdf_b64, "advisory": ADVISORY, "format": "reportlab_stub"}
+    return {"filename": f"{tpl.code}.pdf", "content_base64": pdf_b64, "advisory": ADVISORY, "format": "pdf"}

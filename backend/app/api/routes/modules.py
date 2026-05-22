@@ -85,6 +85,10 @@ async def get_module(
     if module_name not in MODULE_NAMES:
         raise HTTPException(404, f"Unknown module: {module_name}")
 
+    if module_name == "lockup":
+        from app.api.routes.module_crud import list_lockup
+
+        return await list_lockup(ctx=ctx, db=db)
     if module_name == "pocso":
         return await _pocso(ctx, db)
     if module_name == "anti-corruption":
@@ -135,18 +139,20 @@ async def _pocso(ctx: CurrentUserCtx, db: AsyncSession) -> dict:
     if ctx.station_id:
         q = q.where(Case.station_id == ctx.station_id)
     items = []
+    redact = ctx.rank_level < 7
     for case, cp, person in (await db.execute(q.limit(50))).all():
+        victim_name = "[REDACTED]" if redact else (person.full_name if person else "Unknown")
         items.append(
             {
                 "case_id": str(case.id),
                 "fir_number": case.fir_number,
-                "victim_display": "[REDACTED]",
+                "victim_display": victim_name,
                 "role": cp.role,
                 "priority_score": case.priority_score,
-                "victim_address": "[REDACTED]",
-                "victim_phone": "[REDACTED]",
-                "victim_dob": "[REDACTED]",
-                "person_id": None,
+                "victim_address": "[REDACTED]" if redact else None,
+                "victim_phone": "[REDACTED]" if redact else None,
+                "victim_dob": "[REDACTED]" if redact else None,
+                "person_id": None if redact else str(person.id) if person else None,
             }
         )
     return _base(
@@ -154,7 +160,7 @@ async def _pocso(ctx: CurrentUserCtx, db: AsyncSession) -> dict:
         ctx,
         {
             "items": items,
-            "victim_fields": "fully_redacted",
+            "victim_fields": "redacted_below_inspector" if redact else "inspector_plus_visible",
             "videography_banner": "Mandatory videography for offences punishable 7+ years (BNSS/BNS).",
         },
     )
@@ -163,18 +169,27 @@ async def _pocso(ctx: CurrentUserCtx, db: AsyncSession) -> dict:
 async def _anti_corruption(ctx: CurrentUserCtx, db: AsyncSession) -> dict:
     if ctx.rank_level < 9:
         raise HTTPException(403, "DSP+ required for anti-corruption module")
-    if ctx.user.badge_number:
-        # RLS-style: subject officer cannot view own corruption file
+    # Demo dossiers — subject officer cannot view complaints where they are the subject
+    items = [
+        {
+            "id": "ac-demo-001",
+            "subject_badge": "AP009999",
+            "status": "under_inquiry",
+            "summary": "Alleged demand of bribe during licence verification",
+        },
+    ]
+    visible = [i for i in items if i.get("subject_badge") != ctx.user.badge_number]
+    if not visible:
         return _base(
             "anti-corruption",
             ctx,
             {
                 "items": [],
-                "detail": "Anti-corruption dossiers — subject officer blocked by RLS policy.",
+                "detail": "You cannot view anti-corruption complaints where you are the subject officer.",
                 "rls": "subject_officer_excluded",
             },
         )
-    return _base("anti-corruption", ctx)
+    return _base("anti-corruption", ctx, {"items": visible, "detail": "DSP+ anti-corruption registry (station/district scope)."})
 
 
 async def _gang_network(ctx: CurrentUserCtx, db: AsyncSession) -> dict:

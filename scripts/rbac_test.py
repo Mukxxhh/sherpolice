@@ -10,7 +10,10 @@ sys.path.insert(0, "backend")
 from app.core.audit_hmac import audit_payload, sign_audit
 from app.core.rbac import RANKS, normalize_rank, rank_level, require_min_rank
 from app.core.security import create_access_token, decode_token
-from app.services.qdrant_client import embed_text, VECTOR_SIZE
+from app.services.embed_service import VECTOR_SIZE, embed_text
+from app.services.law_utils import law_applicable_for_incident
+from app.services.priority_engine import calculate_priority_score
+from datetime import date
 
 
 def test_rank_levels() -> None:
@@ -70,15 +73,85 @@ def test_map_scope_thresholds() -> None:
     assert map_scope_for_rank(14) == "STATE"
 
 
+def test_law_dual_ipc_bns() -> None:
+    assert law_applicable_for_incident(date(2024, 6, 1)) == "IPC"
+    assert law_applicable_for_incident(date(2024, 7, 2)) == "BNS"
+
+
+def test_pocso_priority_override() -> None:
+    normal = calculate_priority_score(
+        sections_charged=["379"],
+        reported_date=date.today(),
+        victim_vulnerability_category=None,
+        charge_sheet_deadline=None,
+        is_uapa=False,
+        is_pocso=False,
+        trafficking_risk_score=None,
+        is_sc_st_act=False,
+        victim_count=1,
+    )
+    pocso = calculate_priority_score(
+        sections_charged=["376"],
+        reported_date=date.today(),
+        victim_vulnerability_category=None,
+        charge_sheet_deadline=None,
+        is_uapa=False,
+        is_pocso=True,
+        trafficking_risk_score=None,
+        is_sc_st_act=False,
+        victim_count=1,
+    )
+    assert pocso > normal
+
+
+def test_mfa_challenge_token_type() -> None:
+    token = create_access_token(subject="u1", extra_claims={"typ": "mfa_challenge"})
+    assert decode_token(token)["typ"] == "mfa_challenge"
+
+
+def test_rank_inspector_map_unlock() -> None:
+    assert rank_level("INSPECTOR") < 8
+    assert rank_level("DSP") >= 9
+
+
+def test_station_catalog_count() -> None:
+    from app.db.data.stations_catalog import total_station_count
+
+    assert total_station_count() == 281
+
+
+def test_advisory_constant() -> None:
+    from app.services.llm_router import ADVISORY
+
+    assert "Advisory" in ADVISORY
+    assert "IO" in ADVISORY or "SHO" in ADVISORY
+
+
+def test_embed_provider_fallback() -> None:
+    vec = embed_text("fallback embedding probe")
+    assert len(vec) == VECTOR_SIZE
+
+
 def main() -> int:
-    test_rank_levels()
-    test_min_rank()
-    test_normalize()
-    test_jwt_station_claim()
-    test_audit_hmac_roundtrip()
-    test_embedding_dim()
-    test_map_scope_thresholds()
-    print("rbac_test: OK (8 checks)")
+    tests = [
+        test_rank_levels,
+        test_min_rank,
+        test_normalize,
+        test_jwt_station_claim,
+        test_audit_hmac_roundtrip,
+        test_embedding_dim,
+        test_map_scope_thresholds,
+        test_law_dual_ipc_bns,
+        test_pocso_priority_override,
+        test_mfa_challenge_token_type,
+        test_rank_inspector_map_unlock,
+        test_station_catalog_count,
+        test_advisory_constant,
+        test_embed_provider_fallback,
+    ]
+    for fn in tests:
+        fn()
+    print(f"rbac_test: OK ({len(tests)} checks)")
     return 0
 
 

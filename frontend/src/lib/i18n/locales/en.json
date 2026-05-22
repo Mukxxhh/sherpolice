@@ -26,5 +26,15 @@
   "nav.warrants": "Warrants",
   "nav.custody": "Custody",
   "hardware.title": "Your device doesn't meet 3D requirements",
-  "hardware.continue_2d": "Continue in 2D Mode (Full Functionality)"
+  "hardware.continue_2d": "Continue in 2D Mode (Full Functionality)",
+  "empty.module": "No records yet.",
+  "empty.lockup": "No detainees in lock-up.",
+  "empty.law": "No sections found.",
+  "empty.law_hint": "Search IPC/BNS from seeded database.",
+  "toast.saved": "Saved",
+  "toast.released": "Released",
+  "lockup.add": "Add arrest",
+  "lockup.release": "Release",
+  "law.search": "Search",
+  "error.rank": "Insufficient rank for this module."
 }

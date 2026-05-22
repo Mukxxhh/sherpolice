@@ -34,5 +34,10 @@
   "modules.pocso": "POCSO",
   "modules.gang_network": "గ్యాంగ్ నెట్‌వర్క్",
   "modules.law": "చట్టం సూచన",
-  "modules.statistics": "గణాంకాలు"
+  "modules.statistics": "గణాంకాలు",
+  "empty.module": "ఇంకా రికార్డులు లేవు.",
+  "empty.lockup": "లాకప్ ఖాళీగా ఉంది.",
+  "empty.law": "సెక్షన్లు కనిపించలేదు.",
+  "toast.saved": "సేవ్ అయింది",
+  "toast.released": "విడుదల"
 }

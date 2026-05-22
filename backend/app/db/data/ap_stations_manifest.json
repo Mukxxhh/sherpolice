@@ -1,13 +1,15 @@
 {
   "version": "1.0",
   "target_total_stations": 281,
-  "source_note": "Complete station list from appolice.gov.in — NTR block seeded in bootstrap; remaining districts are structural placeholders.",
+  "source_note": "281 stations via stations_catalog.py — NTR/Krishna/Guntur real names; other districts assigned per manifest counts.",
   "seeded_in_bootstrap": {
     "district_code": "NTR",
     "district_name": "NTR (Vijayawada Commissionerate)",
     "station_count": 18,
     "status": "seeded"
   },
+  "catalog_script": "scripts/seed_stations.py",
+  "catalog_total": 281,
   "districts": [
     {
       "code": "NTR",
@@ -21,17 +23,17 @@
       "code": "KRI",
       "name": "Krishna (rural)",
       "expected_stations": 42,
-      "status": "todo",
-      "stations_file": "stations_krishna_todo.json",
-      "notes": "TODO: import from appolice.gov.in"
+      "status": "seeded",
+      "stations_file": "stations_catalog.py:KRISHNA_STATIONS",
+      "notes": "42 stations in catalog"
     },
     {
       "code": "GNT",
       "name": "Guntur",
       "expected_stations": 38,
-      "status": "todo",
-      "stations_file": "stations_guntur_todo.json",
-      "notes": "TODO"
+      "status": "seeded",
+      "stations_file": "stations_catalog.py:GUNTUR_STATIONS",
+      "notes": "38 stations in catalog"
     },
     {
       "code": "VSP",
