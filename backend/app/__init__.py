@@ -1,0 +1,1 @@
+"""SHER backend application package."""

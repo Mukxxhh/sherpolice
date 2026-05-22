@@ -1,0 +1,10 @@
+{
+  "code": "ARREST_BNSS",
+  "title": "Arrest Procedure — BNSS 2023 (placeholder steps; verify against Bare Act)",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Verify legal grounds for arrest per BNSS.", "mandatory": true, "deadline_hours": null },
+    { "step_no": 2, "action": "Inform accused of grounds and rights (BNSS — verify section numbers in Tier 2 seed).", "mandatory": true, "deadline_hours": null },
+    { "step_no": 3, "action": "Medical examination and produce before Magistrate within constitutional timeline.", "mandatory": true, "deadline_hours": 24 }
+  ]
+}

@@ -1,0 +1,248 @@
+# SHER — full stack (run from repo root):
+#   docker compose -f infrastructure/docker/docker-compose.yml --env-file .env up --build
+#
+# Services: postgres, redis, qdrant, minio, ollama, backend, ocr-worker,
+#           whisper-worker, alert-worker, frontend, nginx
+
+name: sher
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sher-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sher_police}
+      POSTGRES_USER: ${POSTGRES_USER:-sher_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sher_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sher-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sher_net
+
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    container_name: sher-qdrant
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-}
+    networks:
+      - sher_net
+
+  minio:
+    image: minio/minio:latest
+    container_name: sher-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-sher_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - sher_net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sher-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "11434:11434"
+    # Pull models manually or via init container in production:
+    # docker exec -it sher-ollama ollama pull qwen2.5:14b
+    networks:
+      - sher_net
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: sher-backend
+    restart: unless-stopped
+    environment:
+      # Use Docker service hostnames (not localhost from host-shell DATABASE_URL)
+      DATABASE_URL: postgresql+psycopg_async://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      AUDIT_HMAC_SECRET: ${AUDIT_HMAC_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      minio:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    networks:
+      - sher_net
+
+  ocr-worker:
+    build:
+      context: ../../workers
+      dockerfile: Dockerfile.ocr
+    container_name: sher-ocr-worker
+    restart: unless-stopped
+    environment:
+      REDIS_URL: ${REDIS_URL}
+      DATABASE_URL: postgresql+psycopg_async://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    networks:
+      - sher_net
+
+  whisper-worker:
+    build:
+      context: ../../workers
+      dockerfile: Dockerfile.whisper
+    container_name: sher-whisper-worker
+    restart: unless-stopped
+    environment:
+      REDIS_URL: ${REDIS_URL}
+      WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-base}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - sher_net
+
+  audit-verify-worker:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: sher-audit-verify
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.audit_verify_worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg_async://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      AUDIT_HMAC_SECRET: ${AUDIT_HMAC_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sher_net
+
+  alert-worker:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: sher-alert-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.alert_worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg_async://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sher_net
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-}
+    container_name: sher-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+      NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-}
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    networks:
+      - sher_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: sher-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - sher_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  minio_data:
+  ollama_models:
+
+networks:
+  sher_net:
+    driver: bridge

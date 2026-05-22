@@ -1,0 +1,10 @@
+{
+  "code": "SC_ST_ACT",
+  "title": "SC/ST (PoA) Act — special procedure checklist",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Confirm victim caste certificate and offence classification.", "mandatory": true },
+    { "step_no": 2, "action": "Notify designated officer; expedited investigation timeline.", "mandatory": true },
+    { "step_no": 3, "action": "Victim support & protection measures.", "mandatory": true }
+  ]
+}

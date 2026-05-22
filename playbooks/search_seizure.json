@@ -1,0 +1,10 @@
+{
+  "code": "SEARCH_SEIZURE_BNSS",
+  "title": "Search & Seizure — BNSS 2023 (verify sections in Tier 2)",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Obtain lawful authority (warrant or recognized exception).", "mandatory": true },
+    { "step_no": 2, "action": "Prepare seizure memo with witnesses; photograph items.", "mandatory": true },
+    { "step_no": 3, "action": "Deposit in malkhana; update chain of custody.", "mandatory": true }
+  ]
+}

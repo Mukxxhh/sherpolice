@@ -1,0 +1,4 @@
+# Placeholder — generate dev.crt / dev.key for local HTTPS (optional).
+# Example (self-signed):
+#   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+#     -keyout dev.key -out dev.crt -subj "/CN=localhost"

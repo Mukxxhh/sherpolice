@@ -1,0 +1,10 @@
+{
+  "code": "DISASTER_RESPONSE",
+  "title": "Disaster Response — coordination playbook",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Activate district disaster control room liaison.", "mandatory": true },
+    { "step_no": 2, "action": "Deploy beats for evacuation routes and traffic.", "mandatory": true },
+    { "step_no": 3, "action": "Document casualties/missing; GD every 2 hours.", "mandatory": true }
+  ]
+}

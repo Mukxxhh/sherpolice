@@ -1,0 +1,11 @@
+{
+  "district_code": "KRI",
+  "status": "todo",
+  "expected_count": 42,
+  "stations": [
+    { "name": "TODO — Machilipatnam Town", "code": "KRI_TODO_001" },
+    { "name": "TODO — Gudivada", "code": "KRI_TODO_002" },
+    { "name": "TODO — Nuzvid", "code": "KRI_TODO_003" }
+  ],
+  "notes": "Replace with official AP Police station list. Remaining 39 stations not listed."
+}

@@ -1,0 +1,93 @@
+{
+  "version": "1.0",
+  "target_total_stations": 281,
+  "source_note": "Complete station list from appolice.gov.in — NTR block seeded in bootstrap; remaining districts are structural placeholders.",
+  "seeded_in_bootstrap": {
+    "district_code": "NTR",
+    "district_name": "NTR (Vijayawada Commissionerate)",
+    "station_count": 18,
+    "status": "seeded"
+  },
+  "districts": [
+    {
+      "code": "NTR",
+      "name": "NTR",
+      "expected_stations": 18,
+      "status": "seeded",
+      "stations_file": null,
+      "notes": "See NTR_STATIONS in seed.py"
+    },
+    {
+      "code": "KRI",
+      "name": "Krishna (rural)",
+      "expected_stations": 42,
+      "status": "todo",
+      "stations_file": "stations_krishna_todo.json",
+      "notes": "TODO: import from appolice.gov.in"
+    },
+    {
+      "code": "GNT",
+      "name": "Guntur",
+      "expected_stations": 38,
+      "status": "todo",
+      "stations_file": "stations_guntur_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "VSP",
+      "name": "Visakhapatnam",
+      "expected_stations": 45,
+      "status": "todo",
+      "stations_file": "stations_visakhapatnam_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "EG",
+      "name": "East Godavari",
+      "expected_stations": 35,
+      "status": "todo",
+      "stations_file": "stations_east_godavari_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "WG",
+      "name": "West Godavari",
+      "expected_stations": 32,
+      "status": "todo",
+      "stations_file": "stations_west_godavari_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "KUR",
+      "name": "Kurnool",
+      "expected_stations": 28,
+      "status": "todo",
+      "stations_file": "stations_kurnool_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "ANP",
+      "name": "Anantapur",
+      "expected_stations": 26,
+      "status": "todo",
+      "stations_file": "stations_anantapur_todo.json",
+      "notes": "TODO"
+    },
+    {
+      "code": "CTR",
+      "name": "Chittoor",
+      "expected_stations": 17,
+      "status": "todo",
+      "stations_file": "stations_chittoor_todo.json",
+      "notes": "TODO — adjust counts to reach 281 total"
+    }
+  ],
+  "placeholder_station_template": {
+    "name": "TODO Station Name",
+    "code": "DIST_TODO_001",
+    "station_type": "regular",
+    "latitude": null,
+    "longitude": null,
+    "address": null
+  }
+}

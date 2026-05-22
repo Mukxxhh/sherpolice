@@ -1,0 +1,10 @@
+{
+  "code": "JUVENILE_JJ_ACT",
+  "title": "Juvenile in Conflict with Law — JJ Act safeguards",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Age determination — medical/board certificate.", "mandatory": true },
+    { "step_no": 2, "action": "Notify CWC; no detention in police lockup (exceptions per Act).", "mandatory": true },
+    { "step_no": 3, "action": "Inform parents/guardian; legal aid.", "mandatory": true }
+  ]
+}

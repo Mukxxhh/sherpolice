@@ -1,0 +1,10 @@
+{
+  "code": "UNNATURAL_DEATH_INQUEST",
+  "title": "Unnatural Death — inquest & magistrate procedure",
+  "version": "0.1",
+  "steps": [
+    { "step_no": 1, "action": "Secure scene; register GD and case diary entry.", "mandatory": true },
+    { "step_no": 2, "action": "Intimate magistrate; schedule inquest.", "mandatory": true },
+    { "step_no": 3, "action": "Preserve body for post-mortem; collect exhibits.", "mandatory": true }
+  ]
+}
