@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 export type SherUser = {
   id: string;
@@ -28,6 +28,25 @@ export const useAuthStore = create<AuthState>()(
       setSession: (token, user) => set({ token, user }),
       clear: () => set({ token: null, user: null }),
     }),
-    { name: "sher-auth" },
+    {
+      name: "sher-auth",
+      // sessionStorage — clears when the browser tab/window is closed.
+      // Forces re-login on every new browser session, which is correct
+      // behaviour for a police command platform.
+      storage: createJSONStorage(() => sessionStorage),
+    },
   ),
 );
+
+// ── JWT expiry helper (client-side, no crypto) ────────────────────────────────
+// Decodes the payload segment of a JWT and returns whether it has expired.
+
+export function isTokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    // `exp` is Unix seconds; Date.now() is milliseconds
+    return typeof payload.exp === "number" && Date.now() >= payload.exp * 1000;
+  } catch {
+    return true; // malformed → treat as expired
+  }
+}
