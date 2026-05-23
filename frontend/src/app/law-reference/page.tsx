@@ -73,7 +73,7 @@ export default function LawReferencePage() {
       </div>
       {statute && <p className="text-sm text-accent-cyan mt-2">Applicable statute for today: {statute}</p>}
       {!items && !loading && <p className="text-text-secondary text-sm mt-4">{t("empty.law_hint", "Search IPC/BNS from seeded database.")}</p>}
-      {items?.length === 0 && <p className="text-text-secondary text-sm mt-4">{t("empty.law", "No sections found. / సెక్షన్లు కనిపించలేదు.")}</p>}
+      {items?.length === 0 && <p className="text-text-secondary text-sm mt-4">{t("empty.law", "No sections found.")}</p>}
       <ul className="space-y-2 mt-4">
         {items?.map((row) => (
           <li key={row.id} className="holo-panel p-3 text-sm">

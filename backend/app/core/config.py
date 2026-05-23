@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     app_name: str = "SHER API"
     environment: str = "development"
     database_url: str = "postgresql+psycopg_async://sher_admin:change_me@localhost:5432/sher_police"
+    database_ssl: bool = False
     jwt_secret_key: str = "change_me_jwt_min_32_chars_random_string_here"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 480

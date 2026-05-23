@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { proxyToBackend } from "@/app/api/proxy";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,16 +34,39 @@ function stubResource(id: string) {
   };
 }
 
+async function handleProxy(req: NextRequest): Promise<NextResponse | null> {
+  const { pathname, search } = new URL(req.url);
+  const apiPath = pathname.replace(/^\//, "/");
+  return proxyToBackend(req, `${apiPath}${search}`);
+}
+
 export async function GET(req: NextRequest) {
+  const proxied = await handleProxy(req);
+  if (proxied) return proxied;
+
   const { pathname } = new URL(req.url);
   if (isResourcePath(pathname)) {
     const id = pathname.split("/").filter(Boolean).at(-1)!;
     return NextResponse.json(stubResource(id));
   }
+
+  // Return module stub for /api/v1/modules/* paths
+  if (pathname.includes("/modules/")) {
+    return NextResponse.json({
+      module: pathname.split("/modules/")[1] ?? "unknown",
+      status: "demo",
+      items: [],
+      advisory: "Demo mode — connect backend for real data.",
+    });
+  }
+
   return NextResponse.json([]);
 }
 
-export async function POST(_req: NextRequest) {
+export async function POST(req: NextRequest) {
+  const proxied = await handleProxy(req);
+  if (proxied) return proxied;
+
   return NextResponse.json({
     id: "00000000-0000-0000-0000-000000000099",
     created_at: new Date().toISOString(),
@@ -50,14 +74,23 @@ export async function POST(_req: NextRequest) {
   });
 }
 
-export async function PUT(_req: NextRequest) {
+export async function PUT(req: NextRequest) {
+  const proxied = await handleProxy(req);
+  if (proxied) return proxied;
+
   return NextResponse.json({ updated: true, updated_at: new Date().toISOString() });
 }
 
-export async function PATCH(_req: NextRequest) {
+export async function PATCH(req: NextRequest) {
+  const proxied = await handleProxy(req);
+  if (proxied) return proxied;
+
   return NextResponse.json({ updated: true, updated_at: new Date().toISOString() });
 }
 
-export async function DELETE(_req: NextRequest) {
+export async function DELETE(req: NextRequest) {
+  const proxied = await handleProxy(req);
+  if (proxied) return proxied;
+
   return NextResponse.json({ deleted: true });
 }

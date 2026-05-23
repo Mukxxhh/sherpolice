@@ -11,11 +11,18 @@ from app.db.base import Base
 import app.models  # noqa: F401
 
 settings = get_settings()
-engine = create_async_engine(
-    settings.database_url,
-    echo=settings.environment == "development",
-    pool_pre_ping=True,
-)
+
+# Build engine kwargs — Neon requires SSL
+_engine_kwargs: dict = {
+    "echo": settings.environment == "development",
+    "pool_pre_ping": True,
+}
+
+# Neon serverless endpoints use SSL by default
+if "neon.tech" in settings.database_url or settings.database_ssl:
+    _engine_kwargs["connect_args"] = {"sslmode": "require"}
+
+engine = create_async_engine(settings.database_url, **_engine_kwargs)
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
 
 

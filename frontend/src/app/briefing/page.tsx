@@ -50,12 +50,12 @@ export default function BriefingPage() {
             {Object.entries(data.stats).map(([k, v]) => (
               <div key={k} className="holo-panel p-3 text-center">
                 <div className="text-2xl font-bold text-accent-cyan">{v}</div>
-                <div className="text-[10px] text-text-muted uppercase">{k.replace(/_/g, " ")}</div>
+                <div className="text-micro text-text-muted uppercase">{k.replace(/_/g, " ")}</div>
               </div>
             ))}
           </div>
           <div className="holo-panel p-4 mt-4 text-sm whitespace-pre-wrap">
-            <p className="text-[10px] text-text-muted mb-2">
+            <p className="text-micro text-text-muted mb-2">
               {data.llm_provider}
               {data.degraded ? " · degraded" : ""}
             </p>

@@ -15,8 +15,8 @@ const resources = {
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
     resources,
-    lng: "te",
-    fallbackLng: "te",
+    lng: "en",
+    fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
 }
@@ -24,7 +24,7 @@ if (!i18n.isInitialized) {
 export default i18n;
 
 export function setAppLanguage(code: string) {
-  const lng = ["te", "en", "hi"].includes(code) ? code : "te";
+  const lng = ["te", "en", "hi"].includes(code) ? code : "en";
   void i18n.changeLanguage(lng);
   if (typeof document !== "undefined") {
     document.documentElement.lang = lng;

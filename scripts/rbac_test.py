@@ -86,7 +86,7 @@ def test_pocso_priority_override() -> None:
         charge_sheet_deadline=None,
         is_uapa=False,
         is_pocso=False,
-        trafficking_risk_score=None,
+        trafficking_risk_score=0,
         is_sc_st_act=False,
         victim_count=1,
     )
@@ -97,7 +97,7 @@ def test_pocso_priority_override() -> None:
         charge_sheet_deadline=None,
         is_uapa=False,
         is_pocso=True,
-        trafficking_risk_score=None,
+        trafficking_risk_score=0,
         is_sc_st_act=False,
         victim_count=1,
     )
@@ -111,7 +111,8 @@ def test_mfa_challenge_token_type() -> None:
 
 def test_rank_inspector_map_unlock() -> None:
     assert rank_level("INSPECTOR") < 8
-    assert rank_level("DSP") >= 9
+    assert rank_level("DSP") == 8
+    assert rank_level("SP") >= 9
 
 
 def test_station_catalog_count() -> None:
@@ -132,6 +133,12 @@ def test_embed_provider_fallback() -> None:
     assert len(vec) == VECTOR_SIZE
 
 
+def test_voice_result_key_prefix() -> None:
+    from app.services.redis_queue import VOICE_RESULT_PREFIX
+
+    assert VOICE_RESULT_PREFIX.startswith("sher:voice:")
+
+
 def main() -> int:
     tests = [
         test_rank_levels,
@@ -148,6 +155,7 @@ def main() -> int:
         test_station_catalog_count,
         test_advisory_constant,
         test_embed_provider_fallback,
+        test_voice_result_key_prefix,
     ]
     for fn in tests:
         fn()

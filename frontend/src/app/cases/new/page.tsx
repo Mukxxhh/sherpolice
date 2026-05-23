@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell, AdvisoryFooter } from "@/components/AppShell";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
-import { apiFetch } from "@/lib/api";
 
 export default function NewCasePage() {
   const router = useRouter();
@@ -29,9 +28,13 @@ export default function NewCasePage() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-      const created = await apiFetch<{ id: string }>("/api/v1/cases", {
+      // Use same-origin fetch so the Next.js route handles it (with backend proxy + demo fallback)
+      const res = await fetch("/api/v1/cases", {
         method: "POST",
-        token,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           title,
           fir_number: firNumber || null,
@@ -42,6 +45,11 @@ export default function NewCasePage() {
           is_pocso: isPocso,
         }),
       });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      const created = (await res.json()) as { id: string };
       router.push(`/cases/${created.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create case");

@@ -1,177 +1,345 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTranslation } from "react-i18next";
 import {
-  LayoutDashboard,
-  Map,
-  MessageSquare,
-  FileText,
-  FileCheck,
-  FilePlus,
-  Bell,
-  Users,
-  Search,
-  Scale,
-  Calendar,
-  Shield,
-  LockKeyhole,
-  BookOpen,
-  CheckSquare,
-  Gavel,
-  ShieldAlert,
-  Network,
-  BarChart3,
-  Settings,
-  Layers,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Monitor,
-  type LucideIcon,
+  LayoutDashboard, Map, MessageSquare, FileText, FilePlus, Bell, Users,
+  Scale, Calendar, Shield, LockKeyhole, BookOpen, CheckSquare,
+  Gavel, ShieldAlert, Network, BarChart3, Settings, Layers,
+  ChevronLeft, ChevronRight, ChevronDown, LogOut, Car, Banknote, Vote,
+  CloudLightning, UserCog, Footprints, GraduationCap, ScrollText, Package,
+  Handshake, HeartHandshake, ClipboardList, FileDown, Timer, type LucideIcon,
+  Fingerprint, Microscope, AlertTriangle, Building2, Siren, Eye, Search,
 } from "lucide-react";
-import Image from "next/image";
 import { useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
-import { navForRank } from "@/lib/nav";
+import { useAlertStore } from "@/stores/alertStore";
 import { cn } from "@/lib/cn";
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  "/dashboard": LayoutDashboard,
-  "/map": Map,
-  "/chat": MessageSquare,
-  "/documents": FileText,
-  "/briefing": FileCheck,
-  "/cases/new": FilePlus,
-  "/alerts": Bell,
-  "/persons": Users,
-  "/bolo": Search,
-  "/bail-monitor": Scale,
-  "/court-calendar": Calendar,
-  "/warrants": Shield,
-  "/custody": LockKeyhole,
-  "/gd": BookOpen,
-  "/tasks": CheckSquare,
-  "/law-reference": Gavel,
-  "/pocso": ShieldAlert,
-  "/gang-network": Network,
-  "/statistics": BarChart3,
-  "/settings": Settings,
+// ── Navigation structure ───────────────────────────────────────────────────────
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: "critical" | "warning";
 };
+
+type NavSection = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  items: NavItem[];
+};
+
+const NAV: NavSection[] = [
+  {
+    id: "command",
+    label: "Command",
+    icon: LayoutDashboard,
+    items: [
+      { href: "/dashboard",    label: "Dashboard",    icon: LayoutDashboard },
+      { href: "/map",          label: "Ops Map",       icon: Map },
+      { href: "/chat",         label: "AI Command",    icon: MessageSquare },
+      { href: "/alerts",       label: "Alerts",        icon: Bell, badge: "critical" },
+      { href: "/briefing",     label: "Daily Brief",   icon: ClipboardList },
+      { href: "/daily-report", label: "Daily Report",  icon: FileDown },
+      { href: "/statistics",   label: "Analytics",     icon: BarChart3 },
+    ],
+  },
+  {
+    id: "cases",
+    label: "Cases",
+    icon: FilePlus,
+    items: [
+      { href: "/cases",          label: "All Cases",      icon: FilePlus },
+      { href: "/cases/new",      label: "Register FIR",   icon: FilePlus },
+      { href: "/case-diary",     label: "Case Diary",     icon: ScrollText },
+      { href: "/court-calendar", label: "Court Calendar", icon: Calendar },
+      { href: "/bail-monitor",   label: "Bail Monitor",   icon: Scale },
+      { href: "/warrants",       label: "Warrants",       icon: Shield },
+      { href: "/remand",         label: "Remand",         icon: Timer },
+      { href: "/law-reference",  label: "Law Reference",  icon: Gavel },
+      { href: "/templates",      label: "Templates",      icon: FileText },
+    ],
+  },
+  {
+    id: "intelligence",
+    label: "Intelligence",
+    icon: Network,
+    items: [
+      { href: "/persons",          label: "Persons DB",      icon: Users },
+      { href: "/history-sheets",   label: "History Sheets",  icon: Fingerprint },
+      { href: "/bolo",             label: "BOLO",            icon: Search },
+      { href: "/gang-network",     label: "Gang Network",    icon: Network },
+      { href: "/missing-persons",  label: "Missing Persons", icon: Eye, badge: "warning" },
+      { href: "/cybercrime",       label: "Cyber Crime",     icon: Siren },
+      { href: "/ndps",             label: "NDPS",            icon: ShieldAlert },
+      { href: "/pocso",            label: "POCSO",           icon: AlertTriangle },
+      { href: "/financial-crime",  label: "Financial Crime", icon: Banknote },
+      { href: "/anti-corruption",  label: "Anti-Corruption", icon: Building2 },
+      { href: "/inter-agency",     label: "Inter-Agency",    icon: Layers },
+      { href: "/traffic",          label: "Traffic",         icon: Car },
+    ],
+  },
+  {
+    id: "operations",
+    label: "Operations",
+    icon: LockKeyhole,
+    items: [
+      { href: "/custody",       label: "Custody",          icon: LockKeyhole },
+      { href: "/lockup",        label: "Lockup Register",  icon: LockKeyhole },
+      { href: "/evidence-room", label: "Evidence Room",    icon: Package },
+      { href: "/malkhana",      label: "Malkhana",         icon: Package },
+      { href: "/forensics",     label: "Forensics",        icon: Microscope },
+      { href: "/inquest",       label: "Inquest",          icon: ScrollText },
+      { href: "/gd",            label: "General Diary",    icon: BookOpen },
+      { href: "/tasks",         label: "Tasks",            icon: CheckSquare },
+    ],
+  },
+  {
+    id: "welfare",
+    label: "Welfare & Law",
+    icon: HeartHandshake,
+    items: [
+      { href: "/victim-support",       label: "Victim Support", icon: HeartHandshake },
+      { href: "/victim-compensation",  label: "Compensation",   icon: Handshake },
+      { href: "/mediation",            label: "Mediation",      icon: Handshake },
+    ],
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    icon: Settings,
+    items: [
+      { href: "/personnel", label: "Personnel",   icon: UserCog },
+      { href: "/beats",     label: "Beat System",  icon: Footprints },
+      { href: "/training",  label: "Training",     icon: GraduationCap },
+      { href: "/elections", label: "Elections",    icon: Vote },
+      { href: "/disaster",  label: "Disaster Mgmt", icon: CloudLightning },
+      { href: "/documents", label: "Documents",    icon: FileText },
+      { href: "/settings",  label: "Settings",     icon: Settings },
+    ],
+  },
+];
+
+// ── Which section contains the current pathname? ──────────────────────────────
+
+function findActiveSection(pathname: string): string | null {
+  for (const section of NAV) {
+    if (section.items.some(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )) {
+      return section.id;
+    }
+  }
+  return null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t } = useTranslation();
-  const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const mode = useUiStore((s) => s.mode);
-  const setMode = useUiStore((s) => s.setMode);
-  const assistant = user?.assistant_name || "SHER";
-  const items = navForRank(user?.rank_level ?? 0);
+  const alertCount = useAlertStore((s) => s.items.filter((a) => !a.is_read).length);
+
+  // Auto-expand the section that contains the current route
+  const [expandedId, setExpandedId] = useState<string | null>(
+    () => findActiveSection(pathname),
+  );
+
+  // Keep expanded when navigating within a section
+  useEffect(() => {
+    const active = findActiveSection(pathname);
+    if (active) setExpandedId(active);
+  }, [pathname]);
+
+  const toggle = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
 
   return (
     <aside
       className={cn(
-        "flex flex-col border-r border-[#1E90FF22] bg-bg-surface min-h-screen transition-all duration-200 shrink-0",
-        collapsed ? "w-[60px]" : "w-[220px]",
+        "flex flex-col shrink-0 transition-all duration-200 overflow-hidden border-r",
+        collapsed ? "w-12" : "w-52",
       )}
+      style={{
+        background: "rgba(4,13,26,0.96)",
+        borderColor: "rgba(0,212,255,0.08)",
+        height: "calc(100vh - 48px)",
+        position: "sticky",
+        top: 48,
+        backdropFilter: "blur(8px)",
+      }}
     >
-      {/* Logo */}
-      <div className={cn(
-        "flex items-center gap-3 border-b border-[#1E90FF1A] h-16 px-4",
-        collapsed && "justify-center px-0",
-      )}>
-        <div className="relative shrink-0">
-          <Image
-            src="/ap-police-logo.svg"
-            alt="AP Police"
-            width={32}
-            height={32}
-            className="rounded-full"
-          />
-          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-status-success border-2 border-bg-surface" />
-        </div>
-        {!collapsed && (
-          <div>
-            <p className="text-accent-cyan font-black tracking-[0.2em] text-base leading-none">SHER</p>
-            <p className="text-text-muted text-[9px] leading-tight mt-0.5 truncate max-w-[120px]">
-              {user?.rank ?? "Officer"} · {assistant}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Nav items */}
-      <nav className="flex-1 flex flex-col gap-0.5 p-2 overflow-y-auto">
-        {items.map((item) => {
-          const label = t(item.labelKey, item.labelKey.split(".").at(-1) ?? item.href);
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = ICON_MAP[item.href] ?? Layers;
+      <nav className="flex-1 overflow-y-auto py-2">
+        {NAV.map((section) => {
+          const isExpanded = expandedId === section.id;
+          const SectionIcon = section.icon;
+          const hasActiveChild = section.items.some(
+            (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+          );
+          const childCount = section.items.length;
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              title={collapsed ? label : undefined}
-              className={cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm no-underline transition-all duration-150",
-                active
-                  ? "bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30"
-                  : "text-text-secondary hover:bg-bg-elevated hover:text-white border border-transparent",
-                collapsed && "justify-center px-0",
-              )}
-            >
-              <Icon
-                size={17}
-                strokeWidth={active ? 2.5 : 1.8}
+            <div key={section.id}>
+              {/* ── Section header (parent) ─────────────────────────── */}
+              <button
+                type="button"
+                onClick={() => toggle(section.id)}
                 className={cn(
-                  "shrink-0 transition-colors",
-                  active ? "text-accent-cyan" : "text-text-muted group-hover:text-white",
+                  "w-full flex items-center gap-2 px-3 py-2 transition-all duration-150 relative",
+                  hasActiveChild
+                    ? "text-[#00D4FF]"
+                    : "text-[rgba(255,255,255,0.45)] hover:text-[rgba(255,255,255,0.75)]",
+                  isExpanded && "text-[rgba(255,255,255,0.75)]",
+                  collapsed && "justify-center px-0",
                 )}
-              />
+                title={collapsed ? section.label : undefined}
+              >
+                {/* Active indicator stripe */}
+                {hasActiveChild && (
+                  <div
+                    className="absolute left-0 top-1 bottom-1 w-0.5 rounded-full"
+                    style={{ background: "#00D4FF" }}
+                  />
+                )}
+
+                <SectionIcon
+                  size={14}
+                  strokeWidth={hasActiveChild ? 2.2 : 1.6}
+                  className="shrink-0"
+                />
+
+                {!collapsed && (
+                  <>
+                    <span className="flex-1 text-left text-[12px] font-semibold tracking-wide uppercase">
+                      {section.label}
+                    </span>
+                    <ChevronDown
+                      size={12}
+                      className="shrink-0 transition-transform duration-200"
+                      style={{ transform: isExpanded ? "rotate(0deg)" : "rotate(-90deg)" }}
+                    />
+                  </>
+                )}
+              </button>
+
+              {/* ── Children — max-height accordion ─────────────────── */}
               {!collapsed && (
-                <span className="truncate font-medium text-[13px]">{label}</span>
+                <div
+                  style={{
+                    maxHeight: isExpanded ? `${childCount * 34}px` : 0,
+                    overflow: "hidden",
+                    transition: "max-height 0.2s ease",
+                  }}
+                >
+                  {section.items.map((item) => {
+                    const active =
+                      pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const Icon = item.icon;
+                    const showAlertBadge = item.badge === "critical" && item.href === "/alerts" && alertCount > 0;
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-2 pl-8 pr-3 py-[7px] no-underline transition-all duration-100 relative",
+                          active
+                            ? "text-[#00D4FF] bg-[rgba(0,212,255,0.06)]"
+                            : "text-[rgba(255,255,255,0.38)] hover:text-[rgba(255,255,255,0.72)] hover:bg-[rgba(255,255,255,0.02)]",
+                        )}
+                      >
+                        {/* Active child dot */}
+                        {active && (
+                          <div
+                            className="absolute left-4 w-1 h-1 rounded-full"
+                            style={{ background: "#00D4FF" }}
+                          />
+                        )}
+                        <Icon
+                          size={13}
+                          strokeWidth={active ? 2 : 1.5}
+                          className="shrink-0"
+                        />
+                        <span className="truncate text-[12px]">{item.label}</span>
+
+                        {/* Alert badge */}
+                        {showAlertBadge && (
+                          <span
+                            className="ml-auto font-mono text-[10px] font-bold text-white rounded-full min-w-[16px] h-[16px] flex items-center justify-center px-1"
+                            style={{ background: "#FF2D55" }}
+                          >
+                            {alertCount > 9 ? "9+" : alertCount}
+                          </span>
+                        )}
+                        {/* Warning badge (not alert count) */}
+                        {item.badge === "warning" && !showAlertBadge && (
+                          <div
+                            className="ml-auto w-1.5 h-1.5 rounded-full"
+                            style={{ background: "#FF9500" }}
+                          />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            </Link>
+
+              {/* ── Collapsed mode: show just icons of children ─────── */}
+              {collapsed && (
+                <div>
+                  {section.items.map((item) => {
+                    const active =
+                      pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        title={item.label}
+                        className={cn(
+                          "flex justify-center py-1.5 transition-colors",
+                          active
+                            ? "text-[#00D4FF]"
+                            : "text-[rgba(255,255,255,0.25)] hover:text-[rgba(255,255,255,0.6)]",
+                        )}
+                      >
+                        <Icon size={13} strokeWidth={active ? 2 : 1.5} />
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>
 
-      {/* Footer controls */}
-      <div className={cn(
-        "border-t border-[#1E90FF1A] p-2 space-y-1",
-      )}>
-        <button
-          type="button"
-          onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
-          title={collapsed ? (mode === "3d" ? "Switch to 2D" : "Switch to 3D") : undefined}
-          className={cn(
-            "group w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-text-muted hover:text-white hover:bg-bg-elevated transition-all border border-transparent",
-            collapsed && "justify-center px-0",
-          )}
-        >
-          <Monitor size={15} strokeWidth={1.8} className="shrink-0" />
-          {!collapsed && <span>{mode === "3d" ? "2D Mode" : "3D Mode"}</span>}
-        </button>
-
+      {/* ── Footer ──────────────────────────────────────────────────── */}
+      <div
+        className="border-t py-1.5"
+        style={{ borderColor: "rgba(0,212,255,0.07)" }}
+      >
         <button
           type="button"
           onClick={toggleSidebar}
-          title={collapsed ? "Expand sidebar" : undefined}
           className={cn(
-            "group w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-text-muted hover:text-white hover:bg-bg-elevated transition-all border border-transparent",
+            "w-full flex items-center gap-2 px-3 py-2 text-[rgba(255,255,255,0.28)] hover:text-[rgba(255,255,255,0.55)] transition-all text-[11px]",
             collapsed && "justify-center px-0",
           )}
         >
           {collapsed ? (
-            <ChevronRight size={15} strokeWidth={1.8} />
+            <ChevronRight size={13} />
           ) : (
             <>
-              <ChevronLeft size={15} strokeWidth={1.8} className="shrink-0" />
+              <ChevronLeft size={13} />
               <span>Collapse</span>
             </>
           )}
@@ -179,15 +347,17 @@ export function Sidebar() {
 
         <button
           type="button"
-          onClick={() => { clear(); router.replace("/login"); }}
-          title={collapsed ? "Log out" : undefined}
+          onClick={() => {
+            clear();
+            router.replace("/login");
+          }}
           className={cn(
-            "group w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-text-muted hover:text-status-critical hover:bg-[#FF2D5511] transition-all border border-transparent",
+            "w-full flex items-center gap-2 px-3 py-2 text-[rgba(255,255,255,0.28)] hover:text-[#FF2D55] transition-all text-[11px]",
             collapsed && "justify-center px-0",
           )}
         >
-          <LogOut size={15} strokeWidth={1.8} className="shrink-0" />
-          {!collapsed && <span>Log out</span>}
+          <LogOut size={13} />
+          {!collapsed && <span>Log Out</span>}
         </button>
       </div>
     </aside>

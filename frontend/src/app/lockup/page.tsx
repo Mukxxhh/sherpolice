@@ -92,7 +92,7 @@ export default function LockupPage() {
       {!data ? (
         <div className="animate-pulse h-24 holo-panel" />
       ) : data.items.length === 0 ? (
-        <p className="text-text-secondary text-sm">{t("empty.lockup", "No detainees in lock-up. / లాకప్ ఖాళీగా ఉంది.")}</p>
+        <p className="text-text-secondary text-sm">{t("empty.lockup", "No detainees in lock-up.")}</p>
       ) : (
         <ul className="space-y-2">
           {data.items.map((it) => (

@@ -5,35 +5,65 @@ import { cn } from "@/lib/cn";
 
 type Props = {
   title: string;
+  badge?: string;
   href?: string;
-  accent?: "cyan" | "orange" | "red" | "green";
+  glowColor?: string;
+  size?: "sm" | "md" | "lg";
   className?: string;
   children: React.ReactNode;
 };
 
-const ACCENT_BORDER = {
-  cyan: "border-accent-cyan/40 shadow-[0_0_20px_rgba(0,212,255,0.15)]",
-  orange: "border-status-warning/40",
-  red: "border-status-critical/40",
-  green: "border-status-success/40",
+const GLOW_MAP: Record<string, string> = {
+  cyan: 'rgba(0, 212, 255, 0.25)',
+  red: 'rgba(255, 45, 85, 0.25)',
+  orange: 'rgba(255, 149, 0, 0.25)',
+  green: 'rgba(48, 209, 88, 0.25)',
 };
 
 export function HolographicPanel({
   title,
+  badge,
   href,
-  accent = "cyan",
+  glowColor = "cyan",
+  size = "md",
   className,
   children,
 }: Props) {
+  const topColor = GLOW_MAP[glowColor] ?? GLOW_MAP.cyan;
+  const padding = size === "sm" ? "p-3" : size === "lg" ? "p-5" : "p-4";
+
   const inner = (
     <div
       className={cn(
-        "holo-panel p-4 h-full flex flex-col fade-up",
-        ACCENT_BORDER[accent],
+        "holo-panel hud-corners relative flex flex-col fade-up",
+        padding,
         className,
       )}
+      style={{
+        borderTop: `1.5px solid ${topColor}`,
+      }}
     >
-      <h3 className="text-xs uppercase tracking-widest text-text-secondary mb-3">{title}</h3>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="label-panel flex items-center gap-2">
+          <span className="text-accent-cyan opacity-60">&#x2B21;</span>
+          {title}
+        </h3>
+        {badge && (
+          <span
+            className="font-mono text-micro tracking-wider px-1.5 py-0.5 rounded"
+            style={{
+              background: 'rgba(0, 212, 255, 0.08)',
+              border: '0.5px solid rgba(0, 212, 255, 0.2)',
+              color: 'rgba(0, 212, 255, 0.7)',
+            }}
+          >
+            {badge}
+          </span>
+        )}
+      </div>
+
+      {/* Content */}
       <div className="flex-1 text-sm">{children}</div>
     </div>
   );
@@ -45,5 +75,6 @@ export function HolographicPanel({
       </Link>
     );
   }
+
   return inner;
 }

@@ -86,7 +86,7 @@ export default function DocumentsPage() {
         {err && <p className="text-status-critical text-sm">{err}</p>}
         <ul className="space-y-2 text-sm">
           {items.length === 0 && (
-            <p className="text-text-secondary text-sm">No documents — upload FIR scan for OCR. / పత్రాలు లేవు.</p>
+            <p className="text-text-secondary text-sm">No documents — upload FIR scan for OCR.</p>
           )}
           {items.map((d) => (
             <li key={d.id} className="holo-panel p-3">

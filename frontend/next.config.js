@@ -1,11 +1,41 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // "standalone" is needed for Docker self-hosted only; Vercel manages its own bundling
-  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" } : {}),
+
+  // Packages that must run in Node.js runtime (not bundled for edge)
+  serverExternalPackages: ["bcryptjs", "@neondatabase/serverless"],
+
+  // Better tree-shaking for heavy icon/UI libs
+  experimental: {
+    optimizePackageImports: ["lucide-react", "@radix-ui/react-dialog", "recharts"],
+  },
+
+  // Security + caching headers
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "on" },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/_next/static/(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
+
+  // Dev proxy to Python backend (ignored on Vercel)
   async rewrites() {
     if (process.env.NEXT_PUBLIC_API_URL) return [];
-    // In production (Vercel) without a configured backend URL, let Next.js API routes handle /api/*
     if (process.env.NODE_ENV === "production") return [];
     return [
       {

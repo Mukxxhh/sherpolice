@@ -175,7 +175,7 @@ export default function SettingsPage() {
               >
                 Start MFA setup
               </button>
-              {mfaUri ? <p className="text-[10px] break-all text-text-muted mt-2">{mfaUri}</p> : null}
+              {mfaUri ? <p className="text-micro break-all text-text-muted mt-2">{mfaUri}</p> : null}
               <input
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}

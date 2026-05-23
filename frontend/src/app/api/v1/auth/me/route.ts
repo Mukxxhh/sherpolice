@@ -1,23 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
-  const auth = req.headers.get("authorization") ?? "";
-  if (!auth.startsWith("Bearer demo.")) {
-    return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
+  try {
+    const user = await getCurrentUser(req);
+    return NextResponse.json({
+      user: {
+        id: user.user_id,
+        badge_number: user.badge_number,
+        full_name: user.full_name,
+        rank: user.rank,
+        rank_level: user.rank_level,
+        station_id: user.station_id,
+        station_name: user.station_name,
+        district: user.district,
+        assistant_name: user.assistant_name,
+        preferred_language: user.preferred_language,
+        role: user.role,
+        mfa_enabled: false,
+      },
+      advisory: !process.env.DATABASE_URL
+        ? "DEMO MODE — No real data. For authorised use only."
+        : undefined,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { detail: (err as Error).message || "Unauthorized" },
+      { status: 401 },
+    );
   }
-
-  return NextResponse.json({
-    user: {
-      id: "00000000-0000-0000-0000-000000000001",
-      badge_number: "AP000001",
-      full_name: "Demo Officer",
-      rank: "Sub-Inspector",
-      rank_level: 5,
-      station_id: "00000000-0000-0000-0000-000000000002",
-      assistant_name: "ASSIST",
-      preferred_language: "en",
-      mfa_enabled: false,
-    },
-    advisory: "DEMO MODE — No real data. For authorised use only.",
-  });
 }

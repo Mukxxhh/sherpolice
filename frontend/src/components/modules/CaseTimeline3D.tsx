@@ -19,8 +19,8 @@ export function CaseTimeline3D({ events }: Props) {
             className="w-3 h-3 rounded-full bg-accent-cyan mx-auto mb-1"
             style={{ boxShadow: "0 0 8px #00D4FF" }}
           />
-          <p className="text-[10px] text-accent-cyan">{ev.label.slice(0, 14)}</p>
-          <p className="text-[9px] text-text-muted">{ev.date}</p>
+          <p className="text-micro text-accent-cyan">{ev.label.slice(0, 14)}</p>
+          <p className="text-micro text-text-muted">{ev.date}</p>
         </div>
       ))}
     </div>

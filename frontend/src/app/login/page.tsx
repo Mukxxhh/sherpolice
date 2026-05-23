@@ -2,45 +2,80 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { apiFetch } from "@/lib/api";
-import { assessHardware } from "@/lib/hardware";
 import { useAuthStore, type SherUser } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
 
-const LoginScene3D = dynamic(() => import("@/components/3d/LoginScene3D"), {
-  ssr: false,
-  loading: () => <div className="fixed inset-0 bg-bg-primary" />,
-});
-
 type StationOption = { id: string; code: string; name: string; district: string };
 
-function HardwareModal({ onContinue2D }: { onContinue2D: () => void }) {
-  const { t } = useTranslation();
+function StarField() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animId: number;
+    const stars: { x: number; y: number; size: number; speed: number; opacity: number }[] = [];
+
+    function resize() {
+      canvas!.width = window.innerWidth;
+      canvas!.height = window.innerHeight;
+    }
+    resize();
+
+    for (let i = 0; i < 150; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 1.5 + 0.5,
+        speed: Math.random() * 0.3 + 0.05,
+        opacity: Math.random() * 0.6 + 0.2,
+      });
+    }
+
+    function draw() {
+      ctx!.clearRect(0, 0, canvas!.width, canvas!.height);
+      for (const star of stars) {
+        ctx!.beginPath();
+        ctx!.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx!.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
+        ctx!.fill();
+        star.y -= star.speed;
+        star.x += star.speed * 0.3;
+        if (star.y < -5) {
+          star.y = canvas!.height + 5;
+          star.x = Math.random() * canvas!.width;
+        }
+        if (star.x > canvas!.width + 5) {
+          star.x = -5;
+        }
+      }
+      animId = requestAnimationFrame(draw);
+    }
+
+    draw();
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg-primary p-4 overflow-y-auto">
-      <div className="holo-panel max-w-lg w-full p-8 space-y-5 my-8">
-        <h2 className="text-status-warning font-bold text-lg uppercase tracking-wider">
-          ⚠️ {t("hardware.title")}
-        </h2>
-        <p className="text-text-secondary text-sm leading-relaxed">
-          SHER uses a 3D holographic interface. WebGL or FPS benchmark failed on this device.
-        </p>
-        <button
-          type="button"
-          onClick={onContinue2D}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-accent-blue to-accent-cyan text-bg-primary font-bold text-sm"
-        >
-          {t("hardware.continue_2d")}
-        </button>
-      </div>
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 pointer-events-none"
+      style={{ zIndex: 0 }}
+    />
   );
 }
 
-function LoginForm({ is3D }: { is3D: boolean }) {
+function LoginForm() {
   const { t } = useTranslation();
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
@@ -52,6 +87,7 @@ function LoginForm({ is3D }: { is3D: boolean }) {
   const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     apiFetch<{ items: StationOption[] }>("/api/v1/stations/ap/public")
@@ -65,7 +101,11 @@ function LoginForm({ is3D }: { is3D: boolean }) {
     });
     if (stationId) localStorage.setItem("sher_preferred_station", stationId);
     setSession(accessToken, meRes.user);
-    router.push(!meRes.user.assistant_name ? "/onboarding" : "/dashboard");
+
+    setScanning(true);
+    setTimeout(() => {
+      router.push(!meRes.user.assistant_name ? "/onboarding" : "/dashboard");
+    }, 1300);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -110,9 +150,16 @@ function LoginForm({ is3D }: { is3D: boolean }) {
   }
 
   return (
-    <div className="holo-panel p-8 w-full max-w-sm space-y-5 glow-cyan">
-      <div className="text-center space-y-1">
-        <div className="flex justify-center mb-2">
+    <div className="relative z-10 flex flex-col items-center gap-6">
+      {/* AP Police Seal */}
+      <div className="relative">
+        <div
+          className="w-24 h-24 rounded-full flex items-center justify-center"
+          style={{
+            border: '1.5px solid rgba(0, 212, 255, 0.3)',
+            background: 'rgba(0, 212, 255, 0.03)',
+          }}
+        >
           <Image
             src="/ap-police-logo.svg"
             alt="Andhra Pradesh Police"
@@ -121,102 +168,126 @@ function LoginForm({ is3D }: { is3D: boolean }) {
             priority
           />
         </div>
-        <div className="text-5xl font-black tracking-[0.35em] text-accent-cyan text-glow select-none">
-          SHER
-        </div>
-        <div className="text-[11px] text-text-secondary tracking-[0.2em] uppercase">
-          {t("app.title")}
-        </div>
-        {!is3D && (
-          <span className="text-[10px] text-status-warning bg-[#FF950011] border border-[#FF950033] rounded-full px-3 py-0.5 inline-block">
-            {t("login.2d_mode")}
-          </span>
-        )}
+        <div
+          className="absolute inset-[-4px] rounded-full"
+          style={{
+            border: '1px solid rgba(0, 212, 255, 0.15)',
+            animation: 'spin 30s linear infinite',
+          }}
+        />
       </div>
 
-      <div className="h-px bg-gradient-to-r from-transparent via-[#00D4FF44] to-transparent" />
+      {/* Title */}
+      <div className="text-center space-y-2">
+        <h1 className="text-[32px] font-semibold tracking-[0.35em] text-accent-cyan text-glow font-ui select-none">
+          SHER
+        </h1>
+        <p className="font-mono text-micro text-text-secondary tracking-[0.2em] uppercase leading-relaxed">
+          DIRECTIONAL HUB FOR REAL-TIME<br />UNIFIED VIGILANCE & ANALYSIS
+        </p>
+        <p className="font-mono text-micro text-text-muted tracking-[0.15em] uppercase">
+          ANDHRA PRADESH POLICE · CONFIDENTIAL SYSTEM
+        </p>
+      </div>
 
-      <form onSubmit={onSubmit} className="space-y-4">
-        <Field label={t("login.badge")}>
-          <input
-            type="text"
-            value={badge}
-            onChange={(e) => setBadge(e.target.value)}
-            placeholder="AP000001"
-            required
-            autoComplete="username"
-            className="field-input"
-          />
-        </Field>
+      {/* Login Card */}
+      <div
+        className="w-full max-w-sm hud-corners relative overflow-hidden"
+        style={{
+          background: 'rgba(7, 20, 38, 0.8)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          border: '0.5px solid rgba(0, 212, 255, 0.2)',
+          borderRadius: 8,
+          padding: 32,
+        }}
+      >
+        {scanning && <div className="auth-scan" />}
 
-        {stations.length > 0 && (
-          <Field label={t("login.station")}>
-            <select
-              value={stationId}
-              onChange={(e) => setStationId(e.target.value)}
-              className="field-input"
-            >
-              <option value="">— default from badge —</option>
-              {stations.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code} — {s.name} ({s.district})
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-
-        {!mfaChallenge ? (
-          <Field label={t("login.password")}>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              className="field-input"
-            />
-          </Field>
-        ) : (
-          <Field label={t("login.mfa")}>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div>
+            <label className="label-section block mb-1.5">BADGE NUMBER</label>
             <input
               type="text"
-              inputMode="numeric"
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              value={badge}
+              onChange={(e) => setBadge(e.target.value)}
+              placeholder="AP000001"
               required
-              className="field-input tracking-[0.4em]"
+              autoComplete="username"
+              className="field-input"
             />
-          </Field>
-        )}
-
-        {error && (
-          <div className="bg-[#FF2D5511] border border-[#FF2D5533] rounded-xl px-4 py-3 text-status-critical text-xs">
-            ⚠️ {error}
           </div>
-        )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3 rounded-xl bg-gradient-to-r from-accent-blue to-accent-cyan text-bg-primary font-bold text-sm uppercase tracking-widest disabled:opacity-50"
-        >
-          {loading ? "…" : t("login.submit")}
-        </button>
-      </form>
+          {stations.length > 0 && (
+            <div>
+              <label className="label-section block mb-1.5">STATION</label>
+              <select
+                value={stationId}
+                onChange={(e) => setStationId(e.target.value)}
+                className="field-input"
+              >
+                <option value="">— default from badge —</option>
+                {stations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code} — {s.name} ({s.district})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-      <p className="text-center text-[10px] text-text-muted leading-relaxed">{t("advisory.short")}</p>
-    </div>
-  );
-}
+          {!mfaChallenge ? (
+            <div>
+              <label className="label-section block mb-1.5">PASSWORD</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                className="field-input"
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="label-section block mb-1.5">MFA CODE</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                required
+                className="field-input tracking-[0.4em] text-center"
+              />
+            </div>
+          )}
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-[11px] text-text-secondary uppercase tracking-widest mb-1.5">
-        {label}
-      </label>
-      {children}
+          {error && (
+            <div
+              className="text-micro text-severity-critical px-3 py-2.5 rounded"
+              style={{ background: 'rgba(255, 45, 85, 0.08)', border: '0.5px solid rgba(255, 45, 85, 0.2)' }}
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || scanning}
+            className="w-full py-2.5 rounded font-mono text-micro uppercase tracking-[0.25em] font-semibold transition-all disabled:opacity-50"
+            style={{
+              background: 'linear-gradient(135deg, #1E90FF, #00D4FF)',
+              color: '#040D1A',
+            }}
+          >
+            {loading ? "VERIFYING..." : scanning ? "AUTHENTICATED" : "AUTHENTICATE"}
+          </button>
+        </form>
+
+        <p className="font-mono text-micro text-text-muted text-center mt-4 tracking-wider">
+          MFA REQUIRED FOR SI AND ABOVE
+        </p>
+      </div>
     </div>
   );
 }
@@ -224,73 +295,29 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export default function LoginPage() {
   const setPerfTier = useUiStore((s) => s.setPerfTier);
   const setMode = useUiStore((s) => s.setMode);
-  const [state, setState] = useState<{
-    checked: boolean;
-    supported: boolean;
-    perf: "high" | "medium" | "low";
-    use2D: boolean;
-    fps: number | null;
-  }>({ checked: false, supported: true, perf: "high", use2D: false, fps: null });
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const stored = localStorage.getItem("sher_ui_mode");
-      if (stored === "2d") {
-        setMode("2d");
-        setState({ checked: true, supported: false, perf: "low", use2D: true, fps: null });
-        return;
-      }
-      const hw = await assessHardware();
-      if (cancelled) return;
-      setPerfTier(hw.perf);
-      const use2D = !hw.webglSupported || hw.perf === "low";
-      if (use2D) setMode("2d");
-      else setMode("3d");
-      setState({
-        checked: true,
-        supported: hw.webglSupported,
-        perf: hw.perf,
-        use2D,
-        fps: hw.fps,
-      });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [setPerfTier, setMode]);
-
-  const force2D = () => {
-    localStorage.setItem("sher_ui_mode", "2d");
     setMode("2d");
-    setState((s) => ({ ...s, use2D: true }));
-  };
-
-  if (!state.checked) return <div className="fixed inset-0 bg-bg-primary" />;
-  if (!state.supported && !state.use2D) return <HardwareModal onContinue2D={force2D} />;
-
-  if (state.use2D) {
-    return (
-      <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6">
-        <LoginForm is3D={false} />
-      </div>
-    );
-  }
+    setPerfTier("high");
+  }, [setMode, setPerfTier]);
 
   return (
-    <div className="fixed inset-0 bg-bg-primary">
-      <LoginScene3D perf={state.perf} />
-      <div className="absolute inset-0 flex items-center justify-center p-4">
-        <LoginForm is3D />
-      </div>
-      {state.fps !== null && state.fps < 30 && (
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs text-status-warning">
-          FPS ~{state.fps} —{" "}
-          <button type="button" className="underline" onClick={force2D}>
-            Switch to 2D
-          </button>
-        </div>
-      )}
+    <div className="min-h-screen bg-bg-base flex items-center justify-center p-6 relative overflow-hidden">
+      <StarField />
+
+      {/* Grid overlay */}
+      <div
+        className="fixed inset-0 pointer-events-none opacity-30"
+        style={{
+          backgroundImage: `
+            linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px)
+          `,
+          backgroundSize: '40px 40px',
+        }}
+      />
+
+      <LoginForm />
     </div>
   );
 }

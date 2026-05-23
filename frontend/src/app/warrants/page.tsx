@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AppShell, AdvisoryFooter } from "@/components/AppShell";
+import { Shield } from "lucide-react";
+import { ModulePage } from "@/components/ModulePage";
+import { HolographicPanel } from "@/components/dashboard/HolographicPanel";
+import { SeverityBar } from "@/components/ui/SeverityBar";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { apiFetch } from "@/lib/api";
 
@@ -13,7 +16,11 @@ type WarrantRow = {
   execution_deadline: string | null;
 };
 
-const field = { padding: 10, borderRadius: 8, border: "1px solid #3D4F6B", background: "#0A1628", color: "#fff", minWidth: 140 } as const;
+const STATUS_COLOR: Record<string, { color: string; score: number }> = {
+  pending: { color: "#FF9500", score: 70 },
+  executed: { color: "#30D158", score: 20 },
+  expired: { color: "#FF2D55", score: 95 },
+};
 
 export default function WarrantsPage() {
   const { token } = useRequireAuth();
@@ -52,44 +59,100 @@ export default function WarrantsPage() {
     load();
   }
 
-  if (!token) return null;
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <AppShell>
-      <h1 style={{ marginTop: 0 }}>Warrants</h1>
-      <form onSubmit={create} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-        <select value={type} onChange={(e) => setType(e.target.value)} style={field}>
-          <option value="arrest">Arrest</option>
-          <option value="search">Search</option>
-          <option value="proclamation">Proclamation</option>
-        </select>
-        <input required placeholder="Accused name" value={name} onChange={(e) => setName(e.target.value)} style={field} />
-        <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} style={field} />
-        <button type="submit" style={{ padding: "10px 14px", borderRadius: 8, border: "none", background: "#00D4FF", cursor: "pointer" }}>
-          Add warrant
-        </button>
-      </form>
-      {!rows ? <p style={{ color: "#8E9BB5" }}>Loading…</p> : null}
-      {rows?.map((w) => {
-        const overdue = Boolean(w.execution_deadline && w.execution_deadline < today);
-        return (
-          <div key={w.id} style={{ padding: 12, marginBottom: 8, borderRadius: 10, border: `1px solid ${overdue ? "#FF2D55" : "#3D4F6B"}`, background: "#0A1628" }}>
-            <strong>{w.accused_name || "Unknown accused"}</strong>
-            <div style={{ fontSize: 12, color: overdue ? "#FF2D55" : "#8E9BB5", marginTop: 4 }}>
-              {w.warrant_type} · {w.status}
-              {w.execution_deadline ? ` · due ${w.execution_deadline}` : ""}
-              {overdue ? " · OVERDUE" : ""}
-            </div>
-            {w.status === "pending" ? (
-              <button type="button" onClick={() => markExecuted(w.id)} style={{ marginTop: 8, padding: "6px 10px", borderRadius: 8, border: "none", background: "#30D158", cursor: "pointer" }}>
-                Mark executed
-              </button>
-            ) : null}
+    <ModulePage
+      slug="warrants"
+      title="Warrant Tracker"
+      description="Active warrants with execution status and deadline monitoring"
+      icon={Shield}
+    >
+      {/* Create form */}
+      <HolographicPanel title="ISSUE WARRANT" size="sm">
+        <form onSubmit={create} className="flex flex-wrap gap-2 items-end">
+          <div>
+            <label className="label-section block mb-1">TYPE</label>
+            <select value={type} onChange={(e) => setType(e.target.value)} className="field-input text-micro py-1.5">
+              <option value="arrest">Arrest</option>
+              <option value="search">Search</option>
+              <option value="proclamation">Proclamation</option>
+            </select>
           </div>
-        );
-      })}
-      <AdvisoryFooter />
-    </AppShell>
+          <div className="flex-1 min-w-[140px]">
+            <label className="label-section block mb-1">ACCUSED</label>
+            <input
+              required
+              placeholder="Accused name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="field-input text-micro py-1.5"
+            />
+          </div>
+          <div>
+            <label className="label-section block mb-1">DEADLINE</label>
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className="field-input text-micro py-1.5"
+            />
+          </div>
+          <button
+            type="submit"
+            className="font-mono text-micro px-3 py-1.5 rounded tracking-wider"
+            style={{ background: 'linear-gradient(135deg, #1E90FF, #00D4FF)', color: '#040D1A' }}
+          >
+            ADD
+          </button>
+        </form>
+      </HolographicPanel>
+
+      {/* Warrant list */}
+      <HolographicPanel title="ACTIVE WARRANTS" badge={rows ? `${rows.length}` : undefined}>
+        {!rows && (
+          <div className="animate-pulse space-y-2">
+            {[1, 2, 3].map((i) => <div key={i} className="h-8 bg-bg-elevated rounded" />)}
+          </div>
+        )}
+
+        {rows && rows.length === 0 && (
+          <div className="text-center py-6 text-text-muted text-micro">No warrants on record</div>
+        )}
+
+        {rows?.map((w) => {
+          const overdue = Boolean(w.execution_deadline && w.execution_deadline < today && w.status === "pending");
+          const st = STATUS_COLOR[w.status] ?? STATUS_COLOR.pending;
+
+          return (
+            <div key={w.id} className="data-row flex items-center gap-2.5 py-2.5 px-1">
+              <SeverityBar score={overdue ? 95 : st.score} />
+
+              <div className="flex-1 min-w-0">
+                <span className="text-micro text-text-primary block">
+                  {w.accused_name || "Unknown accused"}
+                </span>
+                <span className="font-mono text-micro text-text-muted">
+                  {w.warrant_type?.toUpperCase()} · {w.status.toUpperCase()}
+                  {w.execution_deadline ? ` · DUE ${w.execution_deadline}` : ""}
+                  {overdue && <span className="text-severity-critical ml-1">OVERDUE</span>}
+                </span>
+              </div>
+
+              {w.status === "pending" && (
+                <button
+                  type="button"
+                  onClick={() => markExecuted(w.id)}
+                  className="font-mono text-micro px-2 py-1 rounded text-severity-low transition-colors"
+                  style={{ background: 'rgba(48, 209, 88, 0.1)', border: '0.5px solid rgba(48, 209, 88, 0.25)' }}
+                >
+                  EXECUTED
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </HolographicPanel>
+    </ModulePage>
   );
 }
